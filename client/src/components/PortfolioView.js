@@ -5,7 +5,7 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import './PortfolioView.css';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 const PortfolioView = () => {
   const { id } = useParams();
@@ -25,16 +25,28 @@ const PortfolioView = () => {
 
   const loadPortfolio = async () => {
     try {
+      if (!id) {
+        setError('Portfolio ID is missing');
+        setLoading(false);
+        return;
+      }
+
       const response = await axios.get(`${API_URL}/portfolio/${id}`);
       if (response.data.success) {
         setPortfolio(response.data.portfolio);
         setError(null);
       } else {
         setError('Portfolio not found');
+        console.error('Portfolio not found. Response:', response.data);
       }
     } catch (err) {
-      setError('Error loading portfolio');
+      const errorMessage = err.response?.data?.error 
+        || err.message 
+        || 'Error loading portfolio';
+      setError(errorMessage);
       console.error('Error loading portfolio:', err);
+      console.error('Portfolio ID:', id);
+      console.error('API URL:', API_URL);
     } finally {
       setLoading(false);
     }

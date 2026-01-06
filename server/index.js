@@ -61,14 +61,21 @@ app.post('/api/portfolio', (req, res) => {
     const { id, ...portfolioData } = req.body;
     const portfolioId = id || uuidv4();
     
+    console.log('Saving portfolio with ID:', portfolioId);
+    console.log('Portfolio data keys:', Object.keys(portfolioData));
+    
     portfolios[portfolioId] = {
       ...portfolioData,
       id: portfolioId,
       updatedAt: new Date().toISOString()
     };
     
+    console.log('Portfolio saved successfully. Total portfolios:', Object.keys(portfolios).length);
+    console.log('Saved portfolio ID:', portfolioId);
+    
     res.json({ success: true, id: portfolioId, portfolio: portfolios[portfolioId] });
   } catch (error) {
+    console.error('Error saving portfolio:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
@@ -77,14 +84,20 @@ app.post('/api/portfolio', (req, res) => {
 app.get('/api/portfolio/:id', (req, res) => {
   try {
     const { id } = req.params;
+    console.log('Fetching portfolio with ID:', id);
+    console.log('Available portfolio IDs:', Object.keys(portfolios));
+    
     const portfolio = portfolios[id];
     
     if (!portfolio) {
+      console.log('Portfolio not found for ID:', id);
       return res.status(404).json({ success: false, error: 'Portfolio not found' });
     }
     
+    console.log('Portfolio found:', portfolio.id);
     res.json({ success: true, portfolio });
   } catch (error) {
+    console.error('Error fetching portfolio:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 });

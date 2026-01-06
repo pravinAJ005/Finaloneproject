@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './PortfolioForm.css';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 const PortfolioForm = () => {
   const navigate = useNavigate();
@@ -157,21 +157,50 @@ const PortfolioForm = () => {
         setPortfolioId(id);
         const url = `${window.location.origin}/portfolio/${id}`;
         setShareUrl(url);
-        alert('Portfolio saved successfully!');
+        
+        // Verify the portfolio was saved by fetching it
+        try {
+          const verifyResponse = await axios.get(`${API_URL}/portfolio/${id}`);
+          if (verifyResponse.data.success) {
+            alert('✅ Portfolio saved successfully!');
+          } else {
+            alert('⚠️ Portfolio saved but verification failed. Please try viewing again.');
+          }
+        } catch (verifyError) {
+          console.error('Verification error:', verifyError);
+          alert('⚠️ Portfolio saved but could not verify. Please try viewing again.');
+        }
+      } else {
+        throw new Error(response.data.error || 'Save failed');
       }
     } catch (error) {
       console.error('Error saving portfolio:', error);
-      alert('Error saving portfolio. Please try again.');
+      const errorMessage = error.response?.data?.error 
+        || error.message 
+        || 'Error saving portfolio. Please try again.';
+      alert(`Error: ${errorMessage}`);
     } finally {
       setSaving(false);
     }
   };
 
-  const handleView = () => {
-    if (portfolioId) {
-      navigate(`/portfolio/${portfolioId}`);
-    } else {
+  const handleView = async () => {
+    if (!portfolioId) {
       alert('Please save your portfolio first!');
+      return;
+    }
+
+    // Verify portfolio exists before navigating
+    try {
+      const response = await axios.get(`${API_URL}/portfolio/${portfolioId}`);
+      if (response.data.success) {
+        navigate(`/portfolio/${portfolioId}`);
+      } else {
+        alert('Portfolio not found. Please save your portfolio again.');
+      }
+    } catch (error) {
+      console.error('Error verifying portfolio:', error);
+      alert('Error loading portfolio. Please save your portfolio again and try viewing.');
     }
   };
 
